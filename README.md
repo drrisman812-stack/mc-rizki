@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # The Art of Presence — Website Master of Ceremony
 
 Website MC bernuansa hitam dan emas, dibuat dengan React, Vite, Tailwind CSS, three.js (shader WebGL), GSAP, Lenis, dan Framer Motion.
@@ -85,3 +86,6 @@ Ubah isi `SV`. Setiap baris berisi `[nama, deskripsi]`. Daftar ini otomatis dipa
 
 1. Jalankan `npm run build`.
 2. Unggah isi folder `dist/` ke hosting statis seperti Netlify, Vercel, atau Cloudflare Pages. Atau hubungkan repositori ke salah satunya dengan perintah build `npm run build` dan folder keluaran `dist`.
+=======
+# mc-rizki
+>>>>>>> a96f8badeac597a9cb8661616b03eed24b3c6e96
