@@ -1,0 +1,32 @@
+import * as THREE from 'three';import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+const VS='void main(){gl_Position=vec4(position.xy,1.,1.);}';
+const SILK=`precision highp float;uniform float t;uniform vec2 r,m;
+void main(){vec2 p=gl_FragCoord.xy/r.y;vec2 q=p;for(int i=0;i<4;i++){float f=float(i);q+=.35*vec2(sin(q.y*2.+t*.15+f),cos(q.x*2.-t*.12+f*1.3));}
+float f=sin(q.x*3.+q.y*2.)*.5+.5;float sh=pow(f,7.);vec3 c=mix(vec3(.02,.016,.01),vec3(.13,.09,.035),f*.7)+sh*vec3(.30,.21,.08)*.45;
+float d=length(p-m*vec2(r.x/r.y,1.));c+=vec3(.30,.20,.07)*exp(-d*d*7.)*.32;c*=.55+.45*smoothstep(1.3,0.,length(p-vec2(r.x/r.y*.5,.5)));gl_FragColor=vec4(c,1.);}`;
+const SV_='attribute float ph;attribute float sz;uniform float t,pr;varying float a;void main(){a=.35+.65*pow(.5+.5*sin(t*1.4+ph),2.);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*pr*(.5+.5*a)*(8./-mv.z);gl_Position=projectionMatrix*mv;}';
+const SF_='precision mediump float;varying float a;void main(){vec2 c=gl_PointCoord-.5;float d=length(c);float g=exp(-d*d*38.)*.55;float x=(1.-smoothstep(0.,.025,abs(c.x)))*(1.-smoothstep(.1,.5,abs(c.y)))*.3+(1.-smoothstep(0.,.025,abs(c.y)))*(1.-smoothstep(.1,.5,abs(c.x)))*.3;gl_FragColor=vec4(vec3(1.,.86,.55),(g+x)*a*.55);}';
+export function scene(cv){const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.1,100);C.position.z=8;S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const U={t:{value:0},r:{value:new THREE.Vector2(1,1)},m:{value:new THREE.Vector2(.7,.7)}};
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:SILK,uniforms:U,depthTest:false,depthWrite:false}));bg.frustumCulled=false;bg.renderOrder=-1;S.add(bg);
+const L=new THREE.DirectionalLight(0xffe2a8,2.2);L.position.set(3,4,5);S.add(L);
+const gold=(c,r)=>new THREE.MeshStandardMaterial({color:c,metalness:1,roughness:r,envMapIntensity:1.5});
+const G=new THREE.Group(),r1=new THREE.Mesh(new THREE.TorusGeometry(1,.11,48,160),gold(0xd9b05a,.16)),r2=new THREE.Mesh(new THREE.TorusGeometry(.92,.1,48,160),gold(0xe8d09a,.2));
+const gem=new THREE.Mesh(new THREE.LatheGeometry([[.001,-.4],[.3,0],[.23,.1],[.12,.1]].map(p=>new THREE.Vector2(...p)),8),new THREE.MeshPhysicalMaterial({color:0xfff6e0,metalness:0,roughness:0,envMapIntensity:3.5,flatShading:true,clearcoat:1}));
+gem.position.y=1.28;gem.rotation.z=Math.PI;gem.scale.setScalar(.8);r1.add(gem);G.add(r1,r2);S.add(G);
+const pg=new THREE.PlaneGeometry(.3,.48,2,4),pp=pg.attributes.position;for(let i=0;i<pp.count;i++)pp.setZ(i,Math.pow(pp.getX(i)*5,2)*.03-pp.getY(i)*.1);pg.computeVertexNormals();
+const N=100,PM=new THREE.InstancedMesh(pg,new THREE.MeshStandardMaterial({color:0xe6cd8f,metalness:.7,roughness:.3,side:THREE.DoubleSide}),N),o=new THREE.Object3D();
+const D=Array.from({length:N},()=>({x:(Math.random()-.5)*18,y:(Math.random()-.5)*14,z:(Math.random()-.5)*8-1,s:.3+Math.random()*.4,a:Math.random()*6,b:Math.random()*6,v:.008+Math.random()*.012}));S.add(PM);
+const n=320,sg=new THREE.BufferGeometry(),pos=new Float32Array(n*3).map((_,i)=>(Math.random()-.5)*(i%3==0?22:i%3==1?15:10));
+sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('ph',new THREE.BufferAttribute(Float32Array.from({length:n},()=>Math.random()*6.28),1));sg.setAttribute('sz',new THREE.BufferAttribute(Float32Array.from({length:n},()=>6+Math.random()*14),1));
+const SU={t:U.t,pr:{value:1}};const stars=new THREE.Points(sg,new THREE.ShaderMaterial({vertexShader:SV_,fragmentShader:SF_.replace('(g+x)','(g+x)'),uniforms:SU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(stars);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let sy=0,t=0,mx=0,my=0,tx=0,ty=0;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=-(e.clientY/innerHeight*2-1)});
+const rs=()=>{const pr=Math.min(devicePixelRatio,2);R.setPixelRatio(pr);SU.pr.value=pr;R.setSize(innerWidth,innerHeight,false);U.r.value.set(innerWidth*pr,innerHeight*pr);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};rs();addEventListener('resize',rs);
+const fr=()=>{t+=.01;U.t.value=t;const pr=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),w=innerWidth>820;sy+=(pr-sy)*.06;mx+=(tx-mx)*.05;my+=(ty-my)*.05;U.m.value.set(mx*.5+.5,my*.5+.5);
+G.position.set(w?Math.cos(sy*7)*2.1+.6:0,w?Math.sin(sy*5)*.8:2.4-sy*4,0);G.scale.setScalar(w?1.1:.75);G.rotation.set(.1+my*.25,mx*.35,0);
+r1.rotation.set(.35+Math.sin(t*.9)*.2,t*.45+sy*6,t*.1);
+r2.position.set(Math.cos(t*.7)*1.6,Math.sin(t*.9)*.7,Math.sin(t*.7)*.9);r2.rotation.set(t*.35,Math.PI/2.3+Math.sin(t*.5)*.6,t*.2);
+D.forEach((d,i)=>{d.y-=d.v;d.a+=.02;d.b+=.015;if(d.y<-7)d.y=7;o.position.set(d.x+Math.sin(d.a)*.5,d.y,d.z);o.rotation.set(d.a,d.b,d.a*.5);o.scale.setScalar(d.s);o.updateMatrix();PM.setMatrixAt(i,o.matrix)});PM.instanceMatrix.needsUpdate=true;
+stars.rotation.set(my*.04,mx*.06,0);R.render(S,C);if(!still)requestAnimationFrame(fr)};fr();if(still)addEventListener('scroll',fr)}
